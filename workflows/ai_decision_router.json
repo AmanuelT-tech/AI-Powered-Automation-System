@@ -1,0 +1,203 @@
+{
+  "name": "AI Decision Router",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "ai-route",
+        "options": {}
+      },
+      "id": "Webhook_1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "operation": "chat",
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "text": "You are a classifier. Given the user's message, respond with a single word: sales, support, or other. Message: {{$json.text || $json.message || ''}}",
+            "type": "user"
+          }
+        ],
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "OpenAI_1",
+      "name": "OpenAI Classifier",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 4,
+      "position": [440, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.choices[0].message.content.toLowerCase().trim()}}",
+              "operation": "contains",
+              "value2": "sales"
+            }
+          ]
+        }
+      },
+      "id": "IF_Sales",
+      "name": "IF Sales",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [680, 180]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.choices[0].message.content.toLowerCase().trim()}}",
+              "operation": "contains",
+              "value2": "support"
+            }
+          ]
+        }
+      },
+      "id": "IF_Support",
+      "name": "IF Support",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [680, 420]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "channel": "#sales",
+        "text": "New sales lead: {{$json.text || $json.message || 'no message provided'}}"
+      },
+      "id": "Slack_Sales",
+      "name": "Slack Sales",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [900, 80],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_SLACK_CREDENTIAL_ID",
+          "name": "Slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "channel": "#support",
+        "text": "New support request: {{$json.text || $json.message || 'no message provided'}}"
+      },
+      "id": "Slack_Support",
+      "name": "Slack Support",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [900, 340],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_SLACK_CREDENTIAL_ID",
+          "name": "Slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "automation@example.com",
+        "toEmail": "ops@example.com",
+        "subject": "Other inbound message",
+        "text": "{{$json.text || $json.message || 'no message provided'}}"
+      },
+      "id": "Email_Other",
+      "name": "Email Other",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [900, 540],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_YOUR_SMTP_CREDENTIAL_ID",
+          "name": "SMTP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook_1": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Classifier": {
+      "main": [
+        [
+          {
+            "node": "IF Sales",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Support",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Sales": {
+      "main": [
+        [
+          {
+            "node": "Slack Sales",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IF Support",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Support": {
+      "main": [
+        [
+          {
+            "node": "Slack Support",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Other",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "staticData": null
+}

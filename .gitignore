@@ -1,0 +1,13 @@
+# dotenv
+.env
+
+# n8n local files
+.n8n/
+
+# Node and logs
+node_modules/
+logs/
+
+# Docker
+*.log
+*.pid
